@@ -1,0 +1,135 @@
+INPUT:-
+class MacroProcessor:
+    def __init__(self):
+        self.mnt = {}  
+        self.mdt = []  
+    def pass1(self, input_lines):
+        intermediate_code = []
+        in_macro_def = False
+        current_macro_name = ''
+        mdt_index = 0
+
+        for line in input_lines:
+            tokens = line.strip().split()
+            if not tokens:
+                continue
+
+            if tokens[0] == 'MACRO':
+                in_macro_def = True
+                continue
+
+            if in_macro_def:
+                # Macro header line
+                if not current_macro_name:
+                    current_macro_name = tokens[0]
+                    self.mnt[current_macro_name] = mdt_index
+                else:
+                    self.mdt.append(line.strip())
+                    mdt_index += 1
+
+                if tokens[0] == 'MEND':
+                    in_macro_def = False
+                    current_macro_name = ''
+            else:
+                intermediate_code.append(line.strip())
+
+        return intermediate_code
+
+    def pass2(self, intermediate_code):
+        output_code = []
+        for line in intermediate_code:
+            tokens = line.strip().split()
+            if not tokens:
+                continue
+
+            macro_name = tokens[0]
+            if macro_name in self.mnt:
+                self.expand_macro(self.mnt[macro_name], tokens[1:], output_code)
+            else:
+                output_code.append(line.strip())
+
+        return output_code
+
+    def expand_macro(self, mdt_index, args, output_code):
+        while self.mdt[mdt_index] != 'MEND':
+            line = self.mdt[mdt_index]
+            expanded_line = self.replace_args(line, args)
+            output_code.append(expanded_line)
+            mdt_index += 1
+
+    def replace_args(self, line, args):
+        tokens = line.split()
+        return ' '.join(args[int(tok[1:]) - 1] if tok.startswith('&') else tok for tok in tokens)
+
+
+if __name__ == "__main__":
+    input_lines = [
+        "MACRO",
+        "PRATIK  &1, &2",
+        "READ &1",
+        "MULT &2",
+        "DIV &1",
+        "MEND",
+        "MACRO",
+        "SAMBHERAO &1, &2",
+        "MOVER &2",
+        "ADD &1",
+        "SUB &1",
+        "MEND",
+        "START",
+        "PRATIK A B",
+        "SAMBHERAO C D",
+        "END"
+    ]
+
+    macro_processor = MacroProcessor()
+    intermediate_code = macro_processor.pass1(input_lines)
+    output_code = macro_processor.pass2(intermediate_code)
+
+    print("MNT (Macro Name Table):")
+    for key, value in macro_processor.mnt.items():
+        print(f"{key}: {value}")
+
+    print("\nMDT (Macro Definition Table):")
+    for line in macro_processor.mdt:
+        print(line)
+
+    print("\nIntermediate Code:")
+    for line in intermediate_code:
+        print(line)
+
+    print("\nOutput Code:")
+    for line in output_code:
+        print(line)
+
+OUTPUT:-
+MNT (Macro Name Table):
+PRATIK: 0
+SAMBHERAO: 4
+
+MDT (Macro Definition Table):
+READ &1
+MULT &2
+DIV &1
+MEND
+MOVER &2
+ADD &1
+SUB &1
+MEND
+
+Intermediate Code:
+START
+PRATIK A B
+SAMBHERAO C D
+END
+
+Output Code:
+START
+READ A
+MULT B
+DIV A
+MOVER D
+ADD C
+SUB C
+END
+

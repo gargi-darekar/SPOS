@@ -1,0 +1,387 @@
+INPUT:-
+opcode_table = {
+    'ADD': '01',
+    'SUB': '02',
+    'MULT': '03',
+    'MOVER': '04',
+    'MOVEM': '05',
+    'COMP': '06',
+    'BC': '07',
+    'DIV': '08',
+    'READ': '09',
+    'PRINT': '10',
+    'STOP': '00'
+}
+
+register_table = {
+    'AREG': '01',
+    'BREG': '02',
+    'CREG': '03',
+}
+
+conditional_code = {
+    'LT': '1',
+    'LE': '2',
+    'EQ': '3',
+    'GT': '4',
+    'GE': '5',
+    'ANY': '6'
+}
+
+assembler_directives = ['START', 'END', 'LTORG', 'ORIGIN', 'EQU']
+
+symbol_table = {}
+literal_table = []
+LC = 0
+
+print("-----pass 1 : intermediate code-----")
+
+with open("codep.txt") as f:
+    for line in f:
+        words = [w.strip(',') for w in line.strip().split()]
+        if not words:
+            continue
+
+    
+        if words[0] == 'START':
+            LC = int(words[1])
+            print(f"(AD,01)(C,{LC})")
+            continue
+
+ 
+        if words[0] == "END":
+            for lit in literal_table:
+                if lit['addr'] is None:
+                    lit['addr'] = LC
+                    LC += 1
+            print("(AD,02)")
+            continue
+
+
+        if words[0].endswith(':'):
+            label = words[0][:-1]
+            if label not in assembler_directives:
+                symbol_table[label] = LC
+            words = words[1:]
+            if not words:
+                continue
+
+     
+        mne = words[0]
+        operands = words[1:]
+        out = f"{LC} "
+
+        
+        if mne in opcode_table:
+            out += f"(IS,{opcode_table[mne]})"
+            for opnd in operands:
+                if opnd in register_table:
+                    out += f"(R,{register_table[opnd]})"
+                elif opnd in conditional_code:
+                    out += f"(CC,{conditional_code[opnd]})"
+                elif opnd.startswith('='):
+                    if not any(l['lit'] == opnd for l in literal_table):
+                        literal_table.append({'lit': opnd, 'addr': None})
+                    index = [l['lit'] for l in literal_table].index(opnd)
+                    out += f"(L,{index})"
+                elif opnd.isdigit():
+                    out += f"(C,{opnd})"
+                else:
+                    if opnd not in assembler_directives:
+                        if opnd not in symbol_table:
+                            symbol_table[opnd] = LC
+                        out += f"(S,{opnd})"
+            print(out)
+            LC += 1
+
+   
+        elif mne == 'DC':
+            symbol_table[operands[0]] = LC
+            print(f"{LC} (DL,01) (C,{operands[0]})")
+            LC += 1
+
+   
+        elif mne == 'DS':
+            symbol_table[operands[0]] = LC
+            print(f"{LC} (DL,02) (C,{operands[0]})")
+            LC += int(operands[0])
+
+print("\n-----symbol_table-----")
+for sym, addr in symbol_table.items():
+    if sym not in assembler_directives:
+        print(f"{sym} -> {addr}")
+
+print("\n-----literal_table-----")
+for i, lit in enumerate(literal_table):
+    print(f"L{i} -> {lit['lit']} = {lit['addr']}")
+
+print("--------source code (codep.txt)---")
+with open("codep.txt") as f:
+    for line in f:
+        print(line.strip())
+opcode_table = {
+    'ADD': '01',
+    'SUB': '02',
+    'MULT': '03',
+    'MOVER': '04',
+    'MOVEM': '05',
+    'COMP': '06',
+    'BC': '07',
+    'DIV': '08',
+    'READ': '09',
+    'PRINT': '10',
+    'STOP': '00'
+}
+
+register_table = {
+    'AREG': '01',
+    'BREG': '02',
+    'CREG': '03',
+}
+
+conditional_code = {
+    'LT': '1',
+    'LE': '2',
+    'EQ': '3',
+    'GT': '4',
+    'GE': '5',
+    'ANY': '6'
+}
+
+assembler_directives = ['START', 'END', 'LTORG', 'ORIGIN', 'EQU']
+
+symbol_table = {}
+literal_table = []
+LC = 0
+
+print("-----pass 1 : intermediate code-----")
+
+with open("codep.txt") as f:
+    for line in f:
+        words = [w.strip(',') for w in line.strip().split()]
+        if not words:
+            continue
+
+        
+        if words[0] == 'START':
+            LC = int(words[1])
+            print(f"(AD,01)(C,{LC})")
+            continue
+
+    
+        if words[0] == "END":
+            for lit in literal_table:
+                if lit['addr'] is None:
+                    lit['addr'] = LC
+                    LC += 1
+            print("(AD,02)")
+            continue
+
+
+        if words[0].endswith(':'):
+            label = words[0][:-1]
+            if label not in assembler_directives:
+                symbol_table[label] = LC
+            words = words[1:]
+            if not words:
+                continue
+
+      
+        mne = words[0]
+        operands = words[1:]
+        out = f"{LC} "
+
+       
+        if mne in opcode_table:
+            out += f"(IS,{opcode_table[mne]})"
+            for opnd in operands:
+                if opnd in register_table:
+                    out += f"(R,{register_table[opnd]})"
+                elif opnd in conditional_code:
+                    out += f"(CC,{conditional_code[opnd]})"
+                elif opnd.startswith('='):
+                    if not any(l['lit'] == opnd for l in literal_table):
+                        literal_table.append({'lit': opnd, 'addr': None})
+                    index = [l['lit'] for l in literal_table].index(opnd)
+                    out += f"(L,{index})"
+                elif opnd.isdigit():
+                    out += f"(C,{opnd})"
+                else:
+                    if opnd not in assembler_directives:
+                        if opnd not in symbol_table:
+                            symbol_table[opnd] = LC
+                        out += f"(S,{opnd})"
+            print(out)
+            LC += 1
+
+        
+        elif mne == 'DC':
+            symbol_table[operands[0]] = LC
+            print(f"{LC} (DL,01) (C,{operands[0]})")
+            LC += 1
+
+ 
+        elif mne == 'DS':
+            symbol_table[operands[0]] = LC
+            print(f"{LC} (DL,02) (C,{operands[0]})")
+            LC += int(operands[0])
+
+print("\n-----symbol_table-----")
+for sym, addr in symbol_table.items():
+    if sym not in assembler_directives:
+        print(f"{sym} -> {addr}")
+
+print("\n-----literal_table-----")
+for i, lit in enumerate(literal_table):
+    print(f"L{i} -> {lit['lit']} = {lit['addr']}")
+
+print("--------source code (codep.txt)---")
+with open("codep.txt") as f:
+    for line in f:
+        print(line.strip())
+
+
+ATTACHED_FILE :-
+START 100
+SYM1 DS 1
+ADD AREG, SYM1
+SUB BREG, ='10'
+LABEL1: DIV CREG, N
+READ SYM1
+PRINT N
+PRINT A
+PRINT B
+PRINT C
+BC ANY LABEL1
+SUB BREG, ='10'
+SUB BREG, ='20'
+SUB BREG, ='30'
+SUB BREG, ='40'
+ORIGIN 300
+PRINT SYM1
+N DS 1
+A DS 1
+B DS 1
+C DS 1
+READ N
+HALT
+END
+
+
+
+OUTPUT:-
+-----pass 1 : intermediate code-----
+(AD,01)(C,100)
+100 (IS,01)(R,01)(S,SYM1)
+101 (IS,02)(R,02)(L,0)
+102 (IS,08)(R,03)(S,N)
+103 (IS,09)(S,SYM1)
+104 (IS,10)(S,N)
+105 (IS,10)(S,A)
+106 (IS,10)(S,B)
+107 (IS,10)(S,C)
+108 (IS,07)(CC,6)(S,LABEL1)
+109 (IS,02)(R,02)(L,0)
+110 (IS,02)(R,02)(L,1)
+111 (IS,02)(R,02)(L,2)
+112 (IS,02)(R,02)(L,3)
+113 (IS,10)(S,SYM1)
+114 (IS,09)(S,N)
+(AD,02)
+
+-----symbol_table-----
+SYM1 -> 100
+LABEL1 -> 102
+N -> 102
+A -> 105
+B -> 106
+C -> 107
+
+-----literal_table-----
+L0 -> ='10' = 115
+L1 -> ='20' = 116
+L2 -> ='30' = 117
+L3 -> ='40' = 118
+--------source code (codep.txt)---
+START 100
+SYM1 DS 1
+ADD AREG, SYM1
+SUB BREG, ='10'
+LABEL1: DIV CREG, N
+READ SYM1
+PRINT N
+PRINT A
+PRINT B
+PRINT C
+BC ANY LABEL1
+SUB BREG, ='10'
+SUB BREG, ='20'
+SUB BREG, ='30'
+SUB BREG, ='40'
+ORIGIN 300
+PRINT SYM1
+N DS 1
+A DS 1
+B DS 1
+C DS 1
+READ N
+HALT
+END
+-----pass 1 : intermediate code-----
+(AD,01)(C,100)
+100 (IS,01)(R,01)(S,SYM1)
+101 (IS,02)(R,02)(L,0)
+102 (IS,08)(R,03)(S,N)
+103 (IS,09)(S,SYM1)
+104 (IS,10)(S,N)
+105 (IS,10)(S,A)
+106 (IS,10)(S,B)
+107 (IS,10)(S,C)
+108 (IS,07)(CC,6)(S,LABEL1)
+109 (IS,02)(R,02)(L,0)
+110 (IS,02)(R,02)(L,1)
+111 (IS,02)(R,02)(L,2)
+112 (IS,02)(R,02)(L,3)
+113 (IS,10)(S,SYM1)
+114 (IS,09)(S,N)
+(AD,02)
+
+-----symbol_table-----
+SYM1 -> 100
+LABEL1 -> 102
+N -> 102
+A -> 105
+B -> 106
+C -> 107
+
+-----literal_table-----
+L0 -> ='10' = 115
+L1 -> ='20' = 116
+L2 -> ='30' = 117
+L3 -> ='40' = 118
+--------source code (codep.txt)---
+START 100
+SYM1 DS 1
+ADD AREG, SYM1
+SUB BREG, ='10'
+LABEL1: DIV CREG, N
+READ SYM1
+PRINT N
+PRINT A
+PRINT B
+PRINT C
+BC ANY LABEL1
+SUB BREG, ='10'
+SUB BREG, ='20'
+SUB BREG, ='30'
+SUB BREG, ='40'
+ORIGIN 300
+PRINT SYM1
+N DS 1
+A DS 1
+B DS 1
+C DS 1
+READ N
+HALT
+END
+

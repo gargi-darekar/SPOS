@@ -1,0 +1,88 @@
+INPUT:-
+from time import sleep
+from random import random
+from threading import Thread
+from queue import Queue
+
+
+
+def producer(queue):
+    print('Producer: Running')
+  
+    for i in range(10):
+        
+        value = random()
+        
+        sleep(value)
+       
+        item = (i, value)
+       
+        queue.put(item)
+        
+        print(f'> Producer added {item}')
+   
+    queue.put(None)
+    print('Producer: Done')
+
+
+
+def consumer(queue):
+    print('Consumer: Running')
+    while True:
+        
+        item = queue.get()
+      
+        if item is None:
+            break
+       
+        sleep(item[1])
+      
+        print(f'> Consumer got {item}')
+    print('Consumer: Done')
+
+
+
+queue = Queue()
+
+
+consumer_thread = Thread(target=consumer, args=(queue,))
+consumer_thread.start()
+
+
+producer_thread = Thread(target=producer, args=(queue,))
+producer_thread.start()
+
+
+producer_thread.join()
+consumer_thread.join()
+
+print("All tasks completed.")
+
+
+OUTPUT:-
+Consumer: Running
+Producer: Running
+> Producer added (0, 0.7289136691464858)
+> Producer added (1, 0.05207956815491832)
+> Producer added (2, 0.4164138495357944)
+> Consumer got (0, 0.7289136691464858)
+> Consumer got (1, 0.05207956815491832)
+> Consumer got (2, 0.4164138495357944)
+> Producer added (3, 0.8195037013630527)
+> Producer added (4, 0.3207776808944851)
+> Producer added (5, 0.47751318581940416)
+> Consumer got (3, 0.8195037013630527)
+> Producer added (6, 0.05644079638249955)
+> Consumer got (4, 0.3207776808944851)
+> Producer added (7, 0.6271798526889845)
+> Consumer got (5, 0.47751318581940416)
+> Consumer got (6, 0.05644079638249955)
+> Producer added (8, 0.5062253758357433)
+> Producer added (9, 0.10786884130297625)
+Producer: Done
+> Consumer got (7, 0.6271798526889845)
+> Consumer got (8, 0.5062253758357433)
+> Consumer got (9, 0.10786884130297625)
+Consumer: Done
+All tasks completed.
+
